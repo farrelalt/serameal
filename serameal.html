@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Serameal — Aplikasi Resep</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f4f3ff;
+    --card: #f9f8ff;
+    --border: #e0ddf5;
+    --accent: #5040B8;
+    --accent2: #c45c2a;
+    --text: #1a1730;
+    --muted: #7c74a8;
+    --radius: 14px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--text); font-style: italic; }
+
+  .search-wrap {
+    display: flex; gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 50px;
+    padding: 6px 6px 6px 18px;
+    width: 340px;
+    transition: border-color 0.2s;
+  }
+  .search-wrap:focus-within { border-color: var(--accent); }
+  .search-wrap input {
+    background: none; border: none; outline: none;
+    color: var(--text); font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem; flex: 1;
+  }
+  .search-wrap input::placeholder { color: var(--muted); }
+  .btn-search {
+    background: var(--accent); color: #ffffff;
+    border: none; border-radius: 50px;
+    padding: 8px 18px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-weight: 500;
+    font-size: 0.85rem; transition: background 0.2s;
+  }
+  .btn-search:hover { background: #3d30a0; }
+
+  .hero { padding: 64px 32px 40px; text-align: center; }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    line-height: 1.1; color: var(--text); margin-bottom: 12px;
+  }
+  .hero h1 em { color: var(--accent); font-style: italic; }
+  .hero p { color: var(--muted); font-size: 1rem; max-width: 500px; margin: 0 auto 28px; }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem; color: var(--text);
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .categories-wrap { display: flex; gap: 10px; flex-wrap: wrap; padding: 0 32px 32px; }
+  .cat-chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 50px;
+    padding: 8px 18px; cursor: pointer;
+    font-size: 0.85rem; color: var(--muted);
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .cat-chip img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+  .cat-chip:hover, .cat-chip.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+
+  .meals-section { padding: 0 32px 60px; }
+  .meals-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+  .meal-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden; cursor: pointer;
+    transition: transform 0.25s, border-color 0.25s;
+    animation: fadeUp 0.4s ease both;
+  }
+  .meal-card:hover { transform: translateY(-4px); border-color: var(--accent); }
+  .meal-card img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; }
+  .meal-info { padding: 16px; }
+  .meal-info h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.05rem; font-weight: 700; margin-bottom: 6px; line-height: 1.3;
+  }
+  .meal-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tag { font-size: 0.72rem; padding: 3px 10px; border-radius: 50px; border: 1px solid var(--border); color: var(--muted); }
+  .tag.area { border-color: var(--accent2); color: var(--accent2); }
+
+  .loader { display: flex; justify-content: center; padding: 60px; }
+  .spinner {
+    width: 36px; height: 36px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    max-width: 780px; width: 100%;
+    max-height: 90vh; overflow-y: auto;
+    transform: translateY(30px); transition: transform 0.3s;
+    scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 20px 20px 0 0; }
+  .modal-body { padding: 28px; }
+  .modal-body h2 { font-family: 'Playfair Display', serif; font-size: 1.8rem; margin-bottom: 10px; }
+  .modal-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .modal-section { margin-bottom: 22px; }
+  .modal-section h4 {
+    font-size: 0.7rem; letter-spacing: 0.15em;
+    text-transform: uppercase; color: var(--accent);
+    margin-bottom: 10px; font-weight: 500;
+  }
+  .ingredients-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .ingredient-item {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 12px; font-size: 0.82rem;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .ingredient-item .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+  .instructions { line-height: 1.8; font-size: 0.88rem; color: #5a5280; white-space: pre-line; }
+  .yt-link {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #ff0000; color: white; text-decoration: none;
+    border-radius: 8px; padding: 10px 18px; font-size: 0.85rem; font-weight: 500; transition: opacity 0.2s;
+  }
+  .yt-link:hover { opacity: 0.85; }
+  .close-btn {
+    position: absolute; top: 16px; right: 16px;
+    background: rgba(0,0,0,0.4); border: none; color: white;
+    width: 36px; height: 36px; border-radius: 50%; cursor: pointer;
+    font-size: 1.1rem; display: flex; align-items: center; justify-content: center;
+  }
+  .modal-top { position: relative; }
+  .empty { text-align: center; padding: 60px; color: var(--muted); }
+  .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+  .status-bar { padding: 0 32px 16px; color: var(--muted); font-size: 0.85rem; }
+  .status-bar span { color: var(--accent); }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+  @media (max-width: 640px) {
+    nav { padding: 12px 16px; flex-wrap: wrap; gap: 10px; }
+    .search-wrap { width: 100%; }
+    .hero { padding: 40px 16px 24px; }
+    .categories-wrap, .meals-section { padding-left: 16px; padding-right: 16px; }
+    .status-bar { padding-left: 16px; padding-right: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Sera<span>Meal</span></div>
+  <div class="search-wrap">
+    <input type="text" id="searchInput" placeholder="Cari resep... (misal: chicken)" />
+    <button class="btn-search" onclick="doSearch()">Cari</button>
+  </div>
+</nav>
+
+<div class="hero">
+  <h1>Jelajahi <em>Resep</em><br>dari Seluruh Dunia</h1>
+  <p>Temukan inspirasi masakan terbaik setiap hari !</p>
+</div>
+
+<div class="categories-wrap" id="categoriesWrap">
+  <div class="loader"><div class="spinner"></div></div>
+</div>
+
+<div class="status-bar" id="statusBar"></div>
+
+<div class="meals-section">
+  <div class="section-title" id="sectionTitle">Resep Acak</div>
+  <div id="mealsGrid" class="meals-grid">
+    <div class="loader"><div class="spinner"></div></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-top">
+      <img class="modal-img" id="modalImg" src="" alt="">
+      <button class="close-btn" onclick="closeModalDirect()">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <h2 id="modalTitle"></h2>
+      <div class="modal-tags" id="modalTags"></div>
+      <div class="modal-section">
+        <h4>Bahan-bahan</h4>
+        <div class="ingredients-grid" id="modalIngredients"></div>
+      </div>
+      <div class="modal-section">
+        <h4>Cara Memasak</h4>
+        <div class="instructions" id="modalInstructions"></div>
+      </div>
+      <div class="modal-section" id="ytSection" style="display:none">
+        <h4>Video Tutorial</h4>
+        <a class="yt-link" id="ytLink" href="#" target="_blank">&#9654; Tonton di YouTube</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const BASE_URL = 'https://www.themealdb.com/api/json/v1/1';
+
+  async function loadCategories() {
+    const res = await fetch(`${BASE_URL}/categories.php`);
+    const data = await res.json();
+    renderCategories(data.categories);
+  }
+
+  function renderCategories(cats) {
+    const wrap = document.getElementById('categoriesWrap');
+    let html = `<div class="cat-chip active" data-cat="all" onclick="filterCategory('all', this)">&#x1F37D; Semua</div>`;
+    cats.forEach(c => {
+      html += `<div class="cat-chip" data-cat="${c.strCategory}" onclick="filterCategory('${c.strCategory}', this)">
+        <img src="${c.strCategoryThumb}" alt="${c.strCategory}" loading="lazy">
+        ${c.strCategory}
+      </div>`;
+    });
+    wrap.innerHTML = html;
+  }
+
+  async function filterCategory(cat, el) {
+    document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    const title = document.getElementById('sectionTitle');
+    const grid = document.getElementById('mealsGrid');
+    const status = document.getElementById('statusBar');
+    if (cat === 'all') {
+      title.textContent = 'Resep Acak';
+      status.innerHTML = '';
+      loadRandomMeals();
+      return;
+    }
+    title.textContent = `Kategori: ${cat}`;
+    grid.innerHTML = '<div class="loader"><div class="spinner"></div></div>';
+    status.innerHTML = '';
+    const res = await fetch(`${BASE_URL}/filter.php?c=${encodeURIComponent(cat)}`);
+    const data = await res.json();
+    const meals = data.meals || [];
+    status.innerHTML = `Menampilkan <span>${meals.length}</span> resep dalam kategori <span>${cat}</span>`;
+    renderMeals(meals.slice(0, 24));
+  }
+
+  async function doSearch() {
+    const q = document.getElementById('searchInput').value.trim();
+    if (!q) return;
+    const title = document.getElementById('sectionTitle');
+    const grid = document.getElementById('mealsGrid');
+    const status = document.getElementById('statusBar');
+    title.textContent = `Hasil pencarian: "${q}"`;
+    grid.innerHTML = '<div class="loader"><div class="spinner"></div></div>';
+    status.innerHTML = '';
+    document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
+    const res = await fetch(`${BASE_URL}/search.php?s=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    const meals = data.meals || [];
+    if (!meals.length) {
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="empty-icon">&#x1F373;</div><p>Tidak ada resep untuk "<strong>${q}</strong>"</p></div>`;
+      status.innerHTML = `Tidak ada hasil untuk <span>"${q}"</span>`;
+      return;
+    }
+    status.innerHTML = `Ditemukan <span>${meals.length}</span> resep untuk <span>"${q}"</span>`;
+    renderMeals(meals);
+  }
+
+  async function loadRandomMeals() {
+    const grid = document.getElementById('mealsGrid');
+    grid.innerHTML = '<div class="loader"><div class="spinner"></div></div>';
+    const promises = Array.from({length: 12}, () =>
+      fetch(`${BASE_URL}/random.php`).then(r => r.json()).then(d => d.meals[0])
+    );
+    const meals = await Promise.all(promises);
+    const seen = new Set();
+    const unique = meals.filter(m => { if (seen.has(m.idMeal)) return false; seen.add(m.idMeal); return true; });
+    renderMeals(unique);
+  }
+
+  function renderMeals(meals) {
+    const grid = document.getElementById('mealsGrid');
+    if (!meals.length) {
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="empty-icon">&#x1F37D;</div><p>Tidak ada resep ditemukan.</p></div>`;
+      return;
+    }
+    grid.innerHTML = meals.map((m, i) => `
+      <div class="meal-card" onclick="openDetail('${m.idMeal}')" style="animation-delay:${i*0.04}s">
+        <img src="${m.strMealThumb}/preview" alt="${m.strMeal}" loading="lazy">
+        <div class="meal-info">
+          <h3>${m.strMeal}</h3>
+          <div class="meal-meta">
+            ${m.strCategory ? `<span class="tag">${m.strCategory}</span>` : ''}
+            ${m.strArea ? `<span class="tag area">${m.strArea}</span>` : ''}
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function openDetail(id) {
+    const overlay = document.getElementById('modalOverlay');
+    overlay.classList.add('open');
+    document.getElementById('modalTitle').textContent = 'Memuat...';
+    document.getElementById('modalIngredients').innerHTML = '';
+    document.getElementById('modalInstructions').textContent = '';
+    document.getElementById('modalTags').innerHTML = '';
+    document.getElementById('ytSection').style.display = 'none';
+    const res = await fetch(`${BASE_URL}/lookup.php?i=${id}`);
+    const data = await res.json();
+    const m = data.meals[0];
+    document.getElementById('modalImg').src = m.strMealThumb;
+    document.getElementById('modalTitle').textContent = m.strMeal;
+    let tags = '';
+    if (m.strCategory) tags += `<span class="tag">${m.strCategory}</span>`;
+    if (m.strArea) tags += `<span class="tag area">${m.strArea}</span>`;
+    if (m.strTags) {
+      m.strTags.split(',').forEach(t => { if(t.trim()) tags += `<span class="tag">${t.trim()}</span>`; });
+    }
+    document.getElementById('modalTags').innerHTML = tags;
+    let ingHtml = '';
+    for (let i = 1; i <= 20; i++) {
+      const ing = m[`strIngredient${i}`];
+      const meas = m[`strMeasure${i}`];
+      if (ing && ing.trim()) {
+        ingHtml += `<div class="ingredient-item"><div class="dot"></div><span>${meas ? meas.trim() + ' ' : ''}${ing.trim()}</span></div>`;
+      }
+    }
+    document.getElementById('modalIngredients').innerHTML = ingHtml;
+    document.getElementById('modalInstructions').textContent = m.strInstructions || 'Tidak tersedia.';
+    if (m.strYoutube) {
+      document.getElementById('ytLink').href = m.strYoutube;
+      document.getElementById('ytSection').style.display = 'block';
+    }
+  }
+
+  function closeModal(e) {
+    if (e.target === document.getElementById('modalOverlay')) {
+      document.getElementById('modalOverlay').classList.remove('open');
+    }
+  }
+  function closeModalDirect() {
+    document.getElementById('modalOverlay').classList.remove('open');
+  }
+
+  document.getElementById('searchInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') doSearch();
+  });
+
+  loadCategories();
+  loadRandomMeals();
+</script>
+</body>
+</html>
